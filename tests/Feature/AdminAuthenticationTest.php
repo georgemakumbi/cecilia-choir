@@ -60,6 +60,41 @@ class AdminAuthenticationTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_inactive_administrator_cannot_sign_in(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'inactive@example.com',
+            'password' => 'correct-horse-battery-staple',
+            'is_active' => false,
+        ]);
+        $user->assignRole('Choir Administrator');
+
+        $this->from(route('admin.login'))
+            ->post(route('admin.login.store'), [
+                'email' => 'inactive@example.com',
+                'password' => 'correct-horse-battery-staple',
+            ])
+            ->assertRedirect(route('admin.login'))
+            ->assertSessionHasErrors('email');
+
+        $this->assertGuest();
+    }
+
+    public function test_deactivated_administrator_session_is_revoked(): void
+    {
+        $user = User::factory()->create();
+        $user->assignRole('Choir Administrator');
+        $this->actingAs($user);
+
+        $user->update(['is_active' => false]);
+
+        $this->get(route('admin.dashboard'))
+            ->assertRedirect(route('admin.login'))
+            ->assertSessionHasErrors('email');
+
+        $this->assertGuest();
+    }
+
     public function test_role_without_dashboard_permission_is_denied(): void
     {
         Role::findByName('Media Manager', 'web')->syncPermissions(['music.manage']);

@@ -24,6 +24,7 @@ Set `DB_DATABASE`, `DB_USERNAME`, and `DB_PASSWORD` in `.env` to the local MySQL
 
 ```sh
 php artisan migrate
+php artisan storage:link
 php artisan serve
 ```
 
@@ -31,7 +32,7 @@ Open the local URL printed by `artisan serve`. Never commit `.env` or production
 
 ## Development sequence
 
-The master brief calls for incremental delivery. Phase 2 provides administrator sign-in, role and permission definitions, and protected dashboard access. Public pages, membership workflows, and content modules will follow their respective phases.
+The master brief calls for incremental delivery. Phase 2 provides administrator sign-in and role permissions. Phase 3 defines the data schema and models. Phase 4 provides the public website and contact form. Membership workflow and administrative content management follow in later phases.
 
 ## Administrator access
 
@@ -46,3 +47,11 @@ php artisan admin:create
 The command asks for the administrator's name, email, a password (at least 12 characters), and one of the seeded roles. Login attempts are limited to five per minute per email and IP address. Role and permission checks protect the dashboard on the server. Administrators can sign in at `/admin/login`.
 
 Run the authentication feature checks with `php artisan test --filter AdminAuthenticationTest` after configuring a test database with the required PDO driver.
+
+## Database foundation
+
+Phase 3 adds the choir domain tables, foreign keys, indexes, model relationships, member and application uniqueness constraints, interview rescheduling history, and administrator activation fields. See the [database relationship diagram](docs/database-erd.md). Apply the schema with `php artisan migrate`; role and permission records are seeded with `php artisan db:seed`.
+
+## Public website
+
+The public site includes home, about, music, videos, events, announcements, gallery, and contact pages. It reads only published content, uses the public Laravel storage disk for media, validates YouTube IDs before embedding, and stores contact messages with a five-per-hour request limit. Site name, tagline, location, contact details, and social links are defined in `config/choir.php` for later management through system settings.

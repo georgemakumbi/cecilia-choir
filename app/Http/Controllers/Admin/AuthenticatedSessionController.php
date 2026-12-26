@@ -32,7 +32,7 @@ class AuthenticatedSessionController extends Controller
         $remember = (bool) ($credentials['remember'] ?? false);
         unset($credentials['remember']);
 
-        if (! Auth::attempt($credentials, $remember)) {
+        if (! Auth::attempt($credentials + ['is_active' => true], $remember)) {
             throw ValidationException::withMessages([
                 'email' => 'These credentials do not match our records.',
             ]);
@@ -50,6 +50,8 @@ class AuthenticatedSessionController extends Controller
                 'email' => 'This account is not authorized to access the administration area.',
             ]);
         }
+
+        $user->forceFill(['last_login_at' => now()])->save();
 
         return redirect()->intended(route('admin.dashboard'));
     }

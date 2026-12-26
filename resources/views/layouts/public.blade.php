@@ -44,6 +44,7 @@
                     <li class="nav-item"><a class="nav-link {{ request()->routeIs('announcements.*') ? 'active' : '' }}" href="{{ route('announcements.index') }}" @if (request()->routeIs('announcements.*')) aria-current="page" @endif>News</a></li>
                     <li class="nav-item"><a class="nav-link {{ request()->routeIs('galleries.*') ? 'active' : '' }}" href="{{ route('galleries.index') }}" @if (request()->routeIs('galleries.*')) aria-current="page" @endif>Gallery</a></li>
                     <li class="nav-item nav-contact"><a class="nav-link {{ request()->routeIs('contact.*') ? 'active' : '' }}" href="{{ route('contact.create') }}" @if (request()->routeIs('contact.*')) aria-current="page" @endif>Contact</a></li>
+                    <li class="nav-item ms-lg-2"><a class="btn btn-primary btn-sm" href="{{ route('membership.create') }}">Join the choir</a></li>
                 </ul>
             </div>
         </div>
@@ -66,6 +67,7 @@
                 <a href="{{ route('music.index') }}">Music</a>
                 <a href="{{ route('events.index') }}">Events</a>
                 <a href="{{ route('galleries.index') }}">Gallery</a>
+                <a href="{{ route('privacy') }}">Privacy notice</a>
             </div>
             <div class="col-6 col-lg-4">
                 <h2 class="footer-heading">Get in touch</h2>

@@ -1,50 +1,42 @@
-<!doctype html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#123b32">
-    <title>Dashboard | St. Cecilia Choir</title>
-    <style>
-        :root { --green: #123b32; --gold: #c5a04b; --ivory: #f7f4ec; --ink: #252a29; }
-        * { box-sizing: border-box; }
-        body { margin: 0; background: var(--ivory); color: var(--ink); font: 16px/1.5 Inter, ui-sans-serif, system-ui, sans-serif; }
-        header { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 18px clamp(20px, 6vw, 88px); background: var(--green); color: white; }
-        .brand { font: 600 1.2rem Georgia, serif; }
-        .account { display: flex; align-items: center; gap: 18px; color: #f2eee3; font-size: .92rem; }
-        button { padding: 9px 14px; border: 1px solid #ffffff70; border-radius: 7px; background: transparent; color: white; font: inherit; cursor: pointer; }
-        main { width: min(1120px, 100% - 40px); margin: 54px auto; }
-        .eyebrow { margin: 0 0 8px; color: #7d6935; font-size: .75rem; font-weight: 750; letter-spacing: .14em; text-transform: uppercase; }
-        h1 { margin: 0; color: var(--green); font: 600 clamp(2rem, 5vw, 3rem)/1.15 Georgia, serif; }
-        .intro { margin: 12px 0 34px; color: #59615e; }
-        .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-        article { min-height: 170px; padding: 23px; border: 1px solid #e2ded4; border-radius: 12px; background: #fffefa; }
-        article strong { display: block; margin-bottom: 9px; color: var(--green); font: 600 1.18rem Georgia, serif; }
-        article p { margin: 0; color: #626a66; }
-        .status { display: inline-block; margin-top: 15px; padding: 5px 9px; border-radius: 20px; background: #eee8d8; color: #66552c; font-size: .75rem; font-weight: 700; }
-        @media (max-width: 680px) { header { align-items: flex-start; flex-direction: column; } .grid { grid-template-columns: 1fr; } main { margin-top: 36px; } }
-    </style>
-</head>
-<body>
-<header>
-    <div class="brand">St. Cecilia Choir</div>
-    <div class="account">
-        <span>{{ auth()->user()->name }} · {{ auth()->user()->getRoleNames()->join(', ') }}</span>
-        <form method="POST" action="{{ route('admin.logout') }}">
-            @csrf
-            <button type="submit">Sign out</button>
-        </form>
+@extends('layouts.admin')
+
+@section('title', 'Dashboard')
+
+@section('content')
+    <div class="admin-page-heading"><div><p class="admin-label mb-2">Administration</p><h1>Choir dashboard</h1><p>Your workspace for St. Cecilia Choir.</p></div></div>
+
+    <div class="row g-3 mb-4">
+        @if ($activeMembers !== null)<div class="col-6 col-xl-3"><article class="admin-card admin-stat"><span>Active members</span><strong>{{ number_format($activeMembers) }}</strong><a class="small" href="{{ route('admin.members.index') }}">View members</a></article></div>@endif
+        @if ($pendingApplications !== null)<div class="col-6 col-xl-3"><article class="admin-card admin-stat"><span>Applications in progress</span><strong>{{ number_format($pendingApplications) }}</strong><a class="small" href="{{ route('admin.membership-applications.index') }}">Review applications</a></article></div>@endif
+        @if ($approvedApplications !== null)<div class="col-6 col-xl-3"><article class="admin-card admin-stat"><span>Approved applications</span><strong>{{ number_format($approvedApplications) }}</strong></article></div>@endif
+        @if ($rejectedApplications !== null)<div class="col-6 col-xl-3"><article class="admin-card admin-stat"><span>Rejected applications</span><strong>{{ number_format($rejectedApplications) }}</strong></article></div>@endif
+        <div class="col-6 col-xl-3"><article class="admin-card admin-stat"><span>Songs and albums</span><strong>{{ number_format($totalSongs) }} / {{ number_format($totalAlbums) }}</strong></article></div>
+        <div class="col-6 col-xl-3"><article class="admin-card admin-stat"><span>Videos</span><strong>{{ number_format($totalVideos) }}</strong></article></div>
+        <div class="col-6 col-xl-3"><article class="admin-card admin-stat"><span>Announcements</span><strong>{{ number_format($totalAnnouncements) }}</strong></article></div>
     </div>
-</header>
-<main>
-    <p class="eyebrow">Administration</p>
-    <h1>Choir dashboard</h1>
-    <p class="intro">Your secure workspace for St. Cecilia Choir.</p>
-    <section class="grid" aria-label="System modules">
-        <article><strong>Membership</strong><p>Application review, interviews, and member records will be available in the membership phase.</p><span class="status">Next phase</span></article>
-        <article><strong>Media and music</strong><p>Albums, songs, videos, and choir galleries will be managed here.</p><span class="status">Planned</span></article>
-        <article><strong>Events and news</strong><p>Events and announcements will be managed here.</p><span class="status">Planned</span></article>
-    </section>
-</main>
-</body>
-</html>
+
+    <div class="row g-4">
+        @if (auth()->user()->can('applications.view'))
+            <div class="col-xl-7"><section class="admin-card overflow-hidden">
+                <div class="d-flex justify-content-between align-items-center gap-3 p-3 p-lg-4"><h2 class="admin-card-title">Recent applications</h2><a class="small" href="{{ route('admin.membership-applications.index') }}">View all</a></div>
+                @if ($recentApplications->isNotEmpty())
+                    <div class="table-responsive"><table class="table admin-table"><thead><tr><th>Applicant</th><th>Voice</th><th>Status</th></tr></thead><tbody>
+                        @foreach ($recentApplications as $application)<tr><td><a href="{{ route('admin.membership-applications.show', $application) }}">{{ $application->full_name }}</a><small class="d-block text-secondary">{{ $application->application_number }}</small></td><td>{{ $application->voice_section }}</td><td><span class="admin-status status-{{ $application->status }}">{{ str_replace('_', ' ', $application->status) }}</span></td></tr>@endforeach
+                    </tbody></table></div>
+                @else<div class="admin-empty">No applications have been received.</div>@endif
+            </section></div>
+        @endif
+
+        @if (auth()->user()->can('interviews.manage'))
+            <div class="col-xl-5"><section class="admin-card p-3 p-lg-4"><h2 class="admin-card-title mb-3">Upcoming interviews</h2>
+                @forelse ($upcomingInterviews as $interview)
+                    <article class="admin-history-item"><a href="{{ route('admin.membership-applications.show', $interview->membershipApplication) }}">{{ $interview->membershipApplication->full_name }}</a><p class="text-secondary small mb-0">{{ $interview->scheduled_at->format('j M Y, g:i A') }} @if ($interview->venue) · {{ $interview->venue }} @endif</p></article>
+                @empty<p class="text-secondary mb-0">No interviews are scheduled.</p>@endforelse
+            </section></div>
+        @endif
+
+        <div class="col-12"><section class="admin-card p-3 p-lg-4"><h2 class="admin-card-title mb-3">Upcoming events</h2>
+            @if ($upcomingEvents->isNotEmpty())<div class="row g-3">@foreach ($upcomingEvents as $event)<div class="col-md-6 col-xl-4"><div class="admin-history-item"><strong>{{ $event->title }}</strong><p class="text-secondary small mb-0">{{ $event->starts_at->format('j M Y, g:i A') }} · {{ $event->venue }}</p></div></div>@endforeach</div>@else<p class="text-secondary mb-0">No upcoming events are published.</p>@endif
+        </section></div>
+    </div>
+@endsection

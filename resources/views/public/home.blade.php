@@ -171,7 +171,7 @@
         <div class="container">
             <div class="row align-items-center g-4">
                 <div class="col-lg-8"><p class="section-kicker">Sing with us</p><h2 class="section-title">Interested in joining the choir?</h2><p class="mt-3 mb-0 text-secondary">Get in touch with the choir to learn about membership and the next steps.</p></div>
-                <div class="col-lg-4 text-lg-end"><a class="btn btn-choir" href="{{ route('contact.create') }}">Contact the choir</a></div>
+                <div class="col-lg-4 text-lg-end"><a class="btn btn-choir" href="{{ route('membership.create') }}">Apply to join</a></div>
             </div>
         </div>
     </section>

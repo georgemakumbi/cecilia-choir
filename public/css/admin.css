@@ -1,0 +1,47 @@
+:root { --admin-green: #123b32; --admin-gold: #c5a04b; --admin-paper: #fffefa; --admin-bg: #f4f2ec; --admin-ink: #252a29; --admin-muted: #68716c; --admin-line: #e4e0d6; }
+body.admin-body { min-height: 100vh; background: var(--admin-bg); color: var(--admin-ink); font-family: Inter, "Segoe UI", sans-serif; }
+.admin-header { background: var(--admin-green); color: white; }
+.admin-header-inner { display: flex; min-height: 72px; align-items: center; gap: 30px; padding: 10px clamp(18px, 4vw, 52px); }
+.admin-brand { display: flex; flex: 0 0 auto; align-items: center; gap: 10px; color: white; font: 600 1rem/1.1 "Playfair Display", Georgia, serif; text-decoration: none; }
+.admin-brand:hover { color: white; }
+.admin-brand small { display: block; margin-top: 4px; color: #d5dfd8; font: 600 .61rem/1 Inter, sans-serif; letter-spacing: .12em; text-transform: uppercase; }
+.admin-mark { display: grid; width: 39px; height: 39px; place-items: center; border: 1px solid var(--admin-gold); border-radius: 50%; color: #ead597; font-size: .8rem; }
+.admin-nav { display: flex; align-items: center; gap: 4px; }
+.admin-nav a { padding: 10px 12px; border-radius: 4px; color: #e2e9e4; font-size: .85rem; font-weight: 600; text-decoration: none; }
+.admin-nav a:hover, .admin-nav a[aria-current="page"] { background: #ffffff17; color: white; }
+.admin-account { display: flex; align-items: center; gap: 15px; margin-left: auto; color: #e2e9e4; font-size: .82rem; }
+.admin-account button { padding: 8px 11px; border: 1px solid #ffffff71; border-radius: 4px; background: transparent; color: white; font: inherit; cursor: pointer; }
+.admin-account button:hover { border-color: var(--admin-gold); color: #f0d692; }
+.admin-main { max-width: 1440px; padding: 36px clamp(18px, 4vw, 52px) 70px; }
+.admin-page-heading { display: flex; align-items: end; justify-content: space-between; gap: 18px; margin-bottom: 25px; }
+.admin-page-heading h1 { margin: 0; color: var(--admin-green); font: 600 clamp(1.8rem, 3vw, 2.5rem)/1.15 "Playfair Display", Georgia, serif; }
+.admin-page-heading p { margin: 8px 0 0; color: var(--admin-muted); }
+.admin-card { border: 1px solid var(--admin-line); border-radius: 7px; background: var(--admin-paper); box-shadow: 0 5px 18px #10271c08; }
+.admin-card-title { margin: 0; color: var(--admin-green); font: 600 1.12rem "Playfair Display", Georgia, serif; }
+.admin-table { --bs-table-bg: transparent; margin-bottom: 0; vertical-align: middle; }
+.admin-table thead th { padding: 13px 16px; border-bottom-color: var(--admin-line); color: #68716c; font-size: .68rem; letter-spacing: .1em; text-transform: uppercase; }
+.admin-table tbody td { padding: 15px 16px; border-bottom-color: #eeeae1; }
+.admin-table a { color: var(--admin-green); font-weight: 650; text-decoration: none; }
+.admin-table a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.admin-label { color: #58635c; font-size: .73rem; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
+.admin-value { margin: 4px 0 0; overflow-wrap: anywhere; }
+.admin-form-section { padding: 23px; border: 1px solid var(--admin-line); border-radius: 6px; background: var(--admin-paper); }
+.admin-form-section h2 { margin: 0 0 18px; color: var(--admin-green); font: 600 1.25rem "Playfair Display", Georgia, serif; }
+.admin-form-section .form-label { color: #58635c; font-size: .8rem; font-weight: 700; }
+.admin-form-section .form-control, .admin-form-section .form-select { border-color: #d0d0c7; border-radius: 4px; }
+.admin-form-section .form-control:focus, .admin-form-section .form-select:focus { border-color: var(--admin-green); box-shadow: 0 0 0 .2rem #123b3224; }
+.admin-primary { border-color: var(--admin-green); border-radius: 4px; background: var(--admin-green); color: white; font-weight: 650; }
+.admin-primary:hover { border-color: #1b5244; background: #1b5244; color: white; }
+.admin-secondary { border-color: #bbaa70; border-radius: 4px; color: var(--admin-green); font-weight: 650; }
+.admin-status { display: inline-block; padding: 5px 9px; border-radius: 20px; background: #eee9da; color: #66552c; font-size: .69rem; font-weight: 750; text-transform: capitalize; }
+.admin-status.status-approved, .admin-status.status-active { background: #e3efe5; color: #27633a; }
+.admin-status.status-rejected, .admin-status.status-suspended { background: #f8e4e0; color: #8b3127; }
+.admin-status.status-shortlisted { background: #e7eaf4; color: #3d4f8b; }
+.admin-stat { padding: 20px; }
+.admin-stat span { color: var(--admin-muted); font-size: .75rem; font-weight: 700; text-transform: uppercase; }
+.admin-stat strong { display: block; margin-top: 8px; color: var(--admin-green); font: 600 2rem/1 "Playfair Display", Georgia, serif; }
+.admin-history-item { padding: 14px 0; border-bottom: 1px solid var(--admin-line); }
+.admin-history-item:last-child { border-bottom: 0; }
+.admin-empty { padding: 25px; color: var(--admin-muted); text-align: center; }
+.admin-main .pagination { margin: 0; }
+@media (max-width: 760px) { .admin-header-inner { flex-wrap: wrap; gap: 8px 16px; } .admin-nav { order: 3; width: 100%; } .admin-nav a { padding: 8px 10px; } .admin-account { gap: 9px; } .admin-account > span { display: none; } .admin-page-heading { align-items: start; flex-direction: column; } }

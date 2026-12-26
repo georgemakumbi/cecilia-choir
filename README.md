@@ -32,7 +32,7 @@ Open the local URL printed by `artisan serve`. Never commit `.env` or production
 
 ## Development sequence
 
-The master brief calls for incremental delivery. Phase 2 provides administrator sign-in and role permissions. Phase 3 defines the data schema and models. Phase 4 provides the public website and contact form. Membership workflow and administrative content management follow in later phases.
+The master brief calls for incremental delivery. Phase 2 provides administrator sign-in and role permissions. Phase 3 defines the data schema and models. Phase 4 provides the public website and contact form. Phase 5 adds membership applications, interview assessment, approval decisions, member records, and audit history. Administrative content management and notifications follow in later phases.
 
 ## Administrator access
 
@@ -55,3 +55,13 @@ Phase 3 adds the choir domain tables, foreign keys, indexes, model relationships
 ## Public website
 
 The public site includes home, about, music, videos, events, announcements, gallery, and contact pages. It reads only published content, uses the public Laravel storage disk for media, validates YouTube IDs before embedding, and stores contact messages with a five-per-hour request limit. Site name, tagline, location, contact details, and social links are defined in `config/choir.php` for later management through system settings.
+
+## Membership applications
+
+Applicants can submit the public form at `/membership/apply`. Administrators with application permissions can review, shortlist, schedule or reschedule interviews, record assessments, and make decisions. Approval requires a passed assessment from the latest interview and creates one active member record. Workflow actions are permission checked and written to the audit log. Configure the database and run migrations and seeders before using the workflow:
+
+```sh
+php artisan migrate
+php artisan db:seed
+php artisan test --filter MembershipWorkflowTest
+```

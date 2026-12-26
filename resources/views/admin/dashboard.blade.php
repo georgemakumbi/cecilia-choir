@@ -4,6 +4,7 @@
 
 @section('content')
     <div class="admin-page-heading"><div><p class="admin-label mb-2">Administration</p><h1>Choir dashboard</h1><p>Your workspace for St. Cecilia Choir.</p></div></div>
+    @if (auth()->user()->can('reports.view'))<p><a href="{{ route('admin.reports.index') }}">Open membership and content reports</a></p>@endif
 
     <div class="row g-3 mb-4">
         @if ($activeMembers !== null)<div class="col-6 col-xl-3"><article class="admin-card admin-stat"><span>Active members</span><strong>{{ number_format($activeMembers) }}</strong><a class="small" href="{{ route('admin.members.index') }}">View members</a></article></div>@endif
@@ -38,5 +39,10 @@
         <div class="col-12"><section class="admin-card p-3 p-lg-4"><h2 class="admin-card-title mb-3">Upcoming events</h2>
             @if ($upcomingEvents->isNotEmpty())<div class="row g-3">@foreach ($upcomingEvents as $event)<div class="col-md-6 col-xl-4"><div class="admin-history-item"><strong>{{ $event->title }}</strong><p class="text-secondary small mb-0">{{ $event->starts_at->format('j M Y, g:i A') }} · {{ $event->venue }}</p></div></div>@endforeach</div>@else<p class="text-secondary mb-0">No upcoming events are published.</p>@endif
         </section></div>
+        @if ($recentActivities->isNotEmpty())
+            <div class="col-12"><section class="admin-card p-3 p-lg-4"><div class="d-flex justify-content-between"><h2 class="admin-card-title mb-3">Recent administrative activity</h2><a href="{{ route('admin.audit.index') }}">Open audit log</a></div>
+                @foreach ($recentActivities as $activity)<article class="admin-history-item"><strong>{{ $activity->description ?: str_replace('.', ' ', $activity->action) }}</strong><span class="text-secondary small"> · {{ $activity->actor?->name ?? 'System or public visitor' }} · {{ $activity->created_at->format('j M Y, g:i A') }}</span></article>@endforeach
+            </section></div>
+        @endif
     </div>
 @endsection

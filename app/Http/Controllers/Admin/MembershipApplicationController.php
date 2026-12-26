@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\DecideMembershipApplicationRequest;
 use App\Http\Requests\ReviewMembershipApplicationRequest;
 use App\Models\MembershipApplication;
+use App\Services\MembershipNotificationService;
 use App\Services\MembershipWorkflowService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -54,9 +55,11 @@ class MembershipApplicationController extends Controller
         ReviewMembershipApplicationRequest $request,
         MembershipApplication $membershipApplication,
         MembershipWorkflowService $workflow,
+        MembershipNotificationService $notifications,
     ): RedirectResponse {
         $this->authorize('review', $membershipApplication);
-        $workflow->review($request->user(), $membershipApplication, $request->validated('status'));
+        $application = $workflow->review($request->user(), $membershipApplication, $request->validated('status'));
+        $notifications->applicationReviewed($application);
 
         return redirect()->route('admin.membership-applications.show', $membershipApplication)
             ->with('status', 'Application review status updated.');
@@ -66,14 +69,16 @@ class MembershipApplicationController extends Controller
         DecideMembershipApplicationRequest $request,
         MembershipApplication $membershipApplication,
         MembershipWorkflowService $workflow,
+        MembershipNotificationService $notifications,
     ): RedirectResponse {
         $this->authorize('decide', $membershipApplication);
-        $workflow->decide(
+        $application = $workflow->decide(
             $request->user(),
             $membershipApplication,
             $request->validated('decision'),
             $request->validated('reason'),
         );
+        $notifications->applicationDecided($application);
 
         return redirect()->route('admin.membership-applications.show', $membershipApplication)
             ->with('status', 'Application decision recorded.');

@@ -293,6 +293,8 @@ class MembershipWorkflowService
             'auditable_id' => $auditable->getKey(),
             'old_values' => $oldValues,
             'new_values' => $newValues,
+            'ip_address' => request()->ip(),
+            'user_agent' => substr((string) request()->userAgent(), 0, 2000),
         ]);
     }
 }

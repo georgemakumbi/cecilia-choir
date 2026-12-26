@@ -1,10 +1,13 @@
 <?php
 
 use App\Http\Controllers\Admin\AdminDashboardController;
+use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\AuthenticatedSessionController;
+use App\Http\Controllers\Admin\ContentManagementController;
 use App\Http\Controllers\Admin\InterviewAssessmentController;
 use App\Http\Controllers\Admin\MemberController;
 use App\Http\Controllers\Admin\MembershipApplicationController;
+use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\ContactMessageController;
 use App\Http\Controllers\PublicMembershipApplicationController;
 use App\Http\Controllers\PublicSiteController;
@@ -49,6 +52,19 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         ])
         ->name('dashboard');
 
+    Route::get('/reports', [ReportController::class, 'index'])
+        ->middleware(['auth', 'active.admin', 'permission:reports.view'])
+        ->name('reports.index');
+    Route::get('/reports/members.csv', [ReportController::class, 'members'])
+        ->middleware(['auth', 'active.admin', 'permission:reports.export'])
+        ->name('reports.members');
+    Route::get('/reports/applications.csv', [ReportController::class, 'applications'])
+        ->middleware(['auth', 'active.admin', 'permission:reports.export'])
+        ->name('reports.applications');
+    Route::get('/audit-log', [AuditLogController::class, 'index'])
+        ->middleware(['auth', 'active.admin', 'permission:audit.view'])
+        ->name('audit.index');
+
     Route::get('/membership-applications', [MembershipApplicationController::class, 'index'])
         ->middleware(['auth', 'active.admin', 'permission:applications.view'])
         ->name('membership-applications.index');
@@ -73,4 +89,16 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
     Route::get('/members/{member}', [MemberController::class, 'show'])
         ->middleware(['auth', 'active.admin', 'permission:members.view'])
         ->name('members.show');
+
+    Route::prefix('content')->name('content.')->middleware(['auth', 'active.admin'])->group(function (): void {
+        Route::get('/{module}', [ContentManagementController::class, 'index'])->name('index');
+        Route::get('/{module}/create', [ContentManagementController::class, 'create'])->name('create');
+        Route::post('/{module}', [ContentManagementController::class, 'store'])->name('store');
+        Route::get('/{module}/{id}/edit', [ContentManagementController::class, 'edit'])->whereNumber('id')->name('edit');
+        Route::put('/{module}/{id}', [ContentManagementController::class, 'update'])->whereNumber('id')->name('update');
+        Route::delete('/{module}/{id}', [ContentManagementController::class, 'destroy'])->whereNumber('id')->name('destroy');
+        Route::post('/galleries/{id}/images', [ContentManagementController::class, 'storeGalleryImages'])->whereNumber('id')->name('gallery-images.store');
+        Route::delete('/gallery-images/{imageId}', [ContentManagementController::class, 'destroyGalleryImage'])->whereNumber('imageId')->name('gallery-images.destroy');
+        Route::patch('/gallery-images/{imageId}', [ContentManagementController::class, 'updateGalleryImage'])->whereNumber('imageId')->name('gallery-images.update');
+    });
 });

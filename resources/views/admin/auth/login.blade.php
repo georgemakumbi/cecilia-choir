@@ -28,8 +28,8 @@
 <body>
 <main>
     <div class="mark" aria-hidden="true">SC</div>
-    <h1>Welcome back</h1>
-    <p>Sign in to the St. Cecilia Choir administration area.</p>
+    <h1>Glory be to God</h1>
+    <p>Sign in to the St. Cecilia Choir administration platform.</p>
 
     @if ($errors->any())
         <div class="notice" role="alert">{{ $errors->first() }}</div>
@@ -50,7 +50,7 @@
 
         <button type="submit">Sign in</button>
     </form>
-    <footer>United in Harmony, Singing to the Glory of God.</footer>
+    <footer>United in Harmony, Singing to the Glory of the Almighty God.</footer>
 </main>
 </body>
 </html>

@@ -7,6 +7,7 @@ use App\Http\Requests\AssessInterviewRequest;
 use App\Http\Requests\ScheduleMembershipInterviewRequest;
 use App\Models\InterviewAssessment;
 use App\Models\MembershipApplication;
+use App\Services\MembershipNotificationService;
 use App\Services\MembershipWorkflowService;
 use Illuminate\Http\RedirectResponse;
 
@@ -16,15 +17,22 @@ class InterviewAssessmentController extends Controller
         ScheduleMembershipInterviewRequest $request,
         MembershipApplication $membershipApplication,
         MembershipWorkflowService $workflow,
+        MembershipNotificationService $notifications,
     ): RedirectResponse {
         $this->authorize('scheduleInterview', $membershipApplication);
         $data = $request->validated();
-        $workflow->scheduleInterview(
+        $interview = $workflow->scheduleInterview(
             $request->user(),
             $membershipApplication,
             $data['scheduled_at'],
             $data['venue'] ?? null,
             isset($data['reschedule_from_id']) ? (int) $data['reschedule_from_id'] : null,
+        );
+        $notifications->interviewScheduled(
+            $membershipApplication,
+            $interview->scheduled_at->toDateTimeString(),
+            $interview->venue,
+            isset($data['reschedule_from_id']),
         );
 
         return redirect()->route('admin.membership-applications.show', $membershipApplication)

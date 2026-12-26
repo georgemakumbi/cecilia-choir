@@ -32,7 +32,7 @@ Open the local URL printed by `artisan serve`. Never commit `.env` or production
 
 ## Development sequence
 
-The master brief calls for incremental delivery. Phase 2 provides administrator sign-in and role permissions. Phase 3 defines the data schema and models. Phase 4 provides the public website and contact form. Phase 5 adds membership applications, interview assessment, approval decisions, member records, and audit history. Administrative content management and notifications follow in later phases.
+The master brief calls for incremental delivery. Phase 2 provides administrator sign-in and role permissions. Phase 3 defines the data schema and models. Phase 4 provides the public website and contact form. Phase 5 adds membership applications, interview assessment, approval decisions, member records, and audit history. Phase 6 adds administrative content management. Phase 7 adds reports, CSV exports, email notifications, and audit activity.
 
 ## Administrator access
 
@@ -45,6 +45,8 @@ php artisan admin:create
 ```
 
 The command asks for the administrator's name, email, a password (at least 12 characters), and one of the seeded roles. Login attempts are limited to five per minute per email and IP address. Role and permission checks protect the dashboard on the server. Administrators can sign in at `/admin/login`.
+
+Set `CHOIR_CONTACT_EMAIL` to receive contact messages and use it as a fallback for new application alerts. Configure the standard `MAIL_*` environment variables for delivery; `MAIL_MAILER=log` writes messages to the Laravel log for local development. Reports and CSV exports are permission checked in the administrator dashboard.
 
 Run the authentication feature checks with `php artisan test --filter AdminAuthenticationTest` after configuring a test database with the required PDO driver.
 
@@ -65,3 +67,7 @@ php artisan migrate
 php artisan db:seed
 php artisan test --filter MembershipWorkflowTest
 ```
+
+## Production and administrator guides
+
+See [deployment and maintenance](docs/deployment.md) for production setup, backups, and updates. See the [administrator guide](docs/admin-guide.md) for membership, content, reports, and audit workflows. Automated tests use an in-memory SQLite database, so the PHP `pdo_sqlite` extension must be installed before running the database-backed suite.

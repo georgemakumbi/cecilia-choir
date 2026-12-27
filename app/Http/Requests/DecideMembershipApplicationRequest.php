@@ -30,6 +30,7 @@ class DecideMembershipApplicationRequest extends FormRequest
         return [
             'decision' => ['required', Rule::in(['approved', 'rejected'])],
             'reason' => ['nullable', 'string', 'max:5000', 'required_if:decision,rejected'],
+            'voice_section' => ['nullable', Rule::in(['Soprano', 'Alto', 'Tenor', 'Bass', 'Not sure'])],
         ];
     }
 }

@@ -45,25 +45,26 @@
                                 </div>
                                 <div class="content-card-body">
                                     <div class="card-meta">Album @if ($album->release_year) · {{ $album->release_year }} @endif</div>
-                                    <h3>{{ $album->title }}</h3>
+                                    <h3><a href="{{ route('music.albums.show', $album) }}">{{ $album->title }}</a></h3>
                                     @if ($album->description)<p class="mb-0">{{ Str::limit($album->description, 130) }}</p>@endif
                                 </div>
                             </article>
                         </div>
                     @endforeach
                 </div>
-            @elseif ($songs->isNotEmpty())
-                <div class="row g-4">
+            @endif
+            @if ($songs->isNotEmpty())
+                <div class="row g-4 {{ $albums->isNotEmpty() ? 'mt-2' : '' }}">
                     @foreach ($songs as $song)
                         <div class="col-lg-6">
                             <div class="song-row">
-                                <div><p class="song-name">{{ $song->title }}</p><p class="song-detail">{{ $song->album?->title ?? 'St. Cecilia Choir' }}</p></div>
+                                <div><p class="song-name">{{ $song->title }}</p><p class="song-detail">{{ $song->album?->title ?? config('choir.name') }}</p></div>
                                 @if ($song->audio_path)<audio controls preload="none" aria-label="Play {{ $song->title }}"><source src="{{ Storage::disk('public')->url($song->audio_path) }}"></audio>@endif
                             </div>
                         </div>
                     @endforeach
                 </div>
-            @else
+            @elseif ($albums->isEmpty())
                 <div class="empty-state"><p>Choir music will appear here as it is published.</p></div>
             @endif
         </div>
@@ -110,7 +111,7 @@
                         <div class="col-lg-4">
                             <article class="event-card h-100">
                                 <div class="date-block"><strong>{{ $event->starts_at->format('d') }}</strong><span>{{ $event->starts_at->format('M') }}</span></div>
-                                <div><h3>{{ $event->title }}</h3><p>{{ $event->venue }} · {{ $event->starts_at->format('g:i A') }}</p></div>
+                                <div><h3><a href="{{ route('events.show', $event) }}">{{ $event->title }}</a></h3><p>{{ $event->venue }} · {{ $event->starts_at->format('g:i A') }}</p></div>
                             </article>
                         </div>
                     @endforeach
@@ -133,7 +134,7 @@
                         <div class="col-md-4">
                             <article class="content-card"><div class="content-card-body">
                                 <div class="card-meta">{{ $announcement->published_at->format('j F Y') }} @if ($announcement->category) · {{ $announcement->category }} @endif</div>
-                                <h3>{{ $announcement->title }}</h3>
+                                <h3><a href="{{ route('announcements.show', $announcement) }}">{{ $announcement->title }}</a></h3>
                                 <p class="mb-0">{{ Str::limit(strip_tags($announcement->body), 150) }}</p>
                             </div></article>
                         </div>
@@ -156,7 +157,7 @@
                 <div class="photo-grid">
                     @foreach ($photos as $photo)
                         <figure class="photo-tile m-0">
-                            <img src="{{ Storage::disk('public')->url($photo->image_path) }}" alt="{{ $photo->alt_text ?: $photo->caption ?: 'St. Cecilia Choir gallery photograph' }}" loading="lazy">
+                            <img src="{{ Storage::disk('public')->url($photo->image_path) }}" alt="{{ $photo->alt_text ?: $photo->caption ?: 'St. Cecilia Choir gallery photograph' }}" loading="lazy" data-lightbox-src="{{ Storage::disk('public')->url($photo->image_path) }}" data-lightbox-caption="{{ $photo->caption ?: $photo->alt_text ?: 'St. Cecilia Choir' }}" style="cursor: zoom-in;">
                             @if ($photo->caption)<figcaption>{{ $photo->caption }}</figcaption>@endif
                         </figure>
                     @endforeach

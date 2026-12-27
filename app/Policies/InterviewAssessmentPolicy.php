@@ -21,4 +21,9 @@ class InterviewAssessmentPolicy
     {
         return $user->can('interviews.manage');
     }
+
+    public function cancel(User $user, InterviewAssessment $interviewAssessment): bool
+    {
+        return $user->can('interviews.manage');
+    }
 }

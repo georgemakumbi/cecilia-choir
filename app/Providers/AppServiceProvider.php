@@ -2,6 +2,9 @@
 
 namespace App\Providers;
 
+use App\Models\User;
+use App\Services\ChoirSettings;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
@@ -25,6 +28,15 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Paginator::useBootstrapFive();
+
+        ResetPassword::createUrlUsing(
+            fn (User $user, string $token): string => route('admin.password.reset', [
+                'token' => $token,
+                'email' => $user->email,
+            ]),
+        );
+
+        app(ChoirSettings::class)->apply();
 
         RateLimiter::for('admin-login', function (Request $request): Limit {
             $email = Str::lower((string) $request->input('email'));

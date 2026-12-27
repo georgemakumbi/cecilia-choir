@@ -35,10 +35,22 @@ class MembershipNotificationService
         $this->notifyApplicant($application, $rescheduled ? 'Your St. Cecilia Choir interview has changed' : 'Your St. Cecilia Choir interview', $message, $details);
     }
 
+    public function interviewCancelled(MembershipApplication $application, string $scheduledAt, ?string $reason = null): void
+    {
+        $details = date('j F Y, g:i a', strtotime($scheduledAt)).' (Cancelled)';
+        $message = 'Your scheduled interview appointment has been cancelled.'
+            .(filled($reason) ? ' Reason: '.trim((string) $reason) : '')
+            .' The membership team will contact you with next steps.';
+        $this->notifyApplicant($application, 'Your St. Cecilia Choir interview was cancelled', $message, $details);
+    }
+
     public function applicationDecided(MembershipApplication $application): void
     {
+        $memberNumber = $application->member?->member_number;
         $message = $application->status === 'approved'
-            ? 'Your application has been approved. Welcome to St. Cecilia Choir. The choir leadership will contact you with onboarding details.'
+            ? 'Your application has been approved. Welcome to St. Cecilia Choir.'
+                .($memberNumber ? ' Your member number is '.$memberNumber.'.' : '')
+                .' The choir leadership will contact you with onboarding details.'
             : 'Your application has not been approved at this time. The choir leadership can answer questions about the process.';
         $this->notifyApplicant($application, 'A decision on your choir membership application', $message);
     }

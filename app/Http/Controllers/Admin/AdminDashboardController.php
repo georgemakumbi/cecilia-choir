@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Album;
 use App\Models\Announcement;
 use App\Models\AuditLog;
+use App\Models\ContactMessage;
 use App\Models\Event;
 use App\Models\InterviewAssessment;
 use App\Models\Member;
@@ -23,6 +24,7 @@ class AdminDashboardController extends Controller
         $canViewMembers = $administrator->can('members.view');
         $canManageInterviews = $administrator->can('interviews.manage');
         $canViewAudit = $administrator->can('audit.view');
+        $canManageMessages = $administrator->can('contact_messages.manage');
 
         return view('admin.dashboard', [
             'pendingApplications' => $canViewApplications
@@ -35,6 +37,7 @@ class AdminDashboardController extends Controller
                 ? MembershipApplication::query()->where('status', 'rejected')->count()
                 : null,
             'activeMembers' => $canViewMembers ? Member::query()->where('status', 'active')->count() : null,
+            'unreadMessages' => $canManageMessages ? ContactMessage::query()->whereNull('read_at')->count() : null,
             'upcomingInterviews' => $canManageInterviews
                 ? InterviewAssessment::query()->with('membershipApplication:id,application_number,full_name')
                     ->where('status', 'scheduled')->where('scheduled_at', '>=', now())

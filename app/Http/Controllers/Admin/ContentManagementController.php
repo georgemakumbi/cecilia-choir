@@ -12,6 +12,7 @@ use App\Models\GalleryImage;
 use App\Models\Song;
 use App\Models\Video;
 use App\Services\AuditLogger;
+use App\Services\YoutubeUrlParser;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -36,18 +37,27 @@ class ContentManagementController extends Controller
     {
         $this->authorizeModule($module);
         $query = $this->model($module)::query();
+        if ($request->query('status') === 'trashed') {
+            $query->onlyTrashed();
+        }
         if ($request->filled('search')) {
             $search = trim((string) $request->query('search'));
             $query->where(fn ($builder) => $builder->where('title', 'like', "%{$search}%")
                 ->orWhere('slug', 'like', "%{$search}%"));
         }
         if ($request->query('status') === 'published') {
-            $query->whereNotNull('published_at');
+            $query->whereNotNull('published_at')->where('published_at', '<=', now());
+        } elseif ($request->query('status') === 'scheduled') {
+            $query->whereNotNull('published_at')->where('published_at', '>', now());
         } elseif ($request->query('status') === 'draft') {
             $query->whereNull('published_at');
         }
 
-        return view('admin.content.index', ['module' => $module, 'items' => $query->latest()->paginate(15)->withQueryString()]);
+        return view('admin.content.index', [
+            'module' => $module,
+            'items' => $query->latest()->paginate(15)->withQueryString(),
+            'isTrashView' => $request->query('status') === 'trashed',
+        ]);
     }
 
     public function create(string $module): View
@@ -79,7 +89,7 @@ class ContentManagementController extends Controller
         $item = $this->model($module)::query()->findOrFail($id);
         $previousVideoPath = $module === 'videos' ? $item->video_path : null;
         $oldValues = ['title' => $item->title, 'published_at' => $item->published_at];
-        $item->update($this->attributes($request, $module));
+        $item->update($this->attributes($request, $module, $item));
         $this->saveUploads($request, $module, $item);
         if ($module === 'videos' && $request->input('source') === 'youtube' && $previousVideoPath) {
             Storage::disk('public')->delete($previousVideoPath);
@@ -100,6 +110,29 @@ class ContentManagementController extends Controller
         $item->delete();
 
         return redirect()->route('admin.content.index', $module)->with('status', 'Content moved to the recycle bin.');
+    }
+
+    public function restore(Request $request, string $module, int $id, AuditLogger $audit): RedirectResponse
+    {
+        $this->authorizeModule($module);
+        $item = $this->model($module)::onlyTrashed()->findOrFail($id);
+        $item->restore();
+        $audit->record('content.restored', $request->user(), $item, [], ['title' => $item->title]);
+
+        return redirect()->route('admin.content.index', ['module' => $module, 'status' => 'trashed'])
+            ->with('status', 'Content restored.');
+    }
+
+    public function forceDestroy(Request $request, string $module, int $id, AuditLogger $audit): RedirectResponse
+    {
+        $this->authorizeModule($module);
+        $item = $this->model($module)::onlyTrashed()->findOrFail($id);
+        $audit->record('content.permanently_deleted', $request->user(), $item, ['title' => $item->title]);
+        $this->deleteStoredMedia($module, $item);
+        $item->forceDelete();
+
+        return redirect()->route('admin.content.index', ['module' => $module, 'status' => 'trashed'])
+            ->with('status', 'Content permanently deleted.');
     }
 
     public function storeGalleryImages(Request $request, int $id, AuditLogger $audit): RedirectResponse
@@ -129,7 +162,6 @@ class ContentManagementController extends Controller
         abort_unless($request->user()?->can('galleries.manage'), 403);
         $image = GalleryImage::query()->findOrFail($imageId);
         $audit->record('gallery_image.deleted', $request->user(), $image, ['gallery_id' => $image->gallery_id]);
-        Storage::disk('public')->delete($image->image_path);
         $image->delete();
 
         return back()->with('status', 'Gallery image removed.');
@@ -151,6 +183,49 @@ class ContentManagementController extends Controller
         return back()->with('status', 'Gallery image details updated.');
     }
 
+    public function restoreGalleryImage(Request $request, int $imageId, AuditLogger $audit): RedirectResponse
+    {
+        abort_unless($request->user()?->can('galleries.manage'), 403);
+        $image = GalleryImage::onlyTrashed()->findOrFail($imageId);
+        $image->restore();
+        $audit->record('gallery_image.restored', $request->user(), $image, [], ['gallery_id' => $image->gallery_id]);
+
+        return back()->with('status', 'Gallery image restored.');
+    }
+
+    public function forceDestroyGalleryImage(Request $request, int $imageId, AuditLogger $audit): RedirectResponse
+    {
+        abort_unless($request->user()?->can('galleries.manage'), 403);
+        $image = GalleryImage::onlyTrashed()->findOrFail($imageId);
+        $audit->record('gallery_image.permanently_deleted', $request->user(), $image, ['gallery_id' => $image->gallery_id]);
+        if ($image->image_path) {
+            Storage::disk('public')->delete($image->image_path);
+        }
+        $image->forceDelete();
+
+        return back()->with('status', 'Gallery image permanently deleted.');
+    }
+
+    private function deleteStoredMedia(string $module, Model $item): void
+    {
+        $disk = Storage::disk('public');
+        $paths = match ($module) {
+            'albums' => [$item->artwork_path],
+            'songs' => [$item->audio_path],
+            'videos' => [$item->video_path, $item->thumbnail_path],
+            'events' => [$item->poster_path],
+            'announcements' => [$item->image_path],
+            'galleries' => $item instanceof Gallery
+                ? $item->images()->withTrashed()->pluck('image_path')->all()
+                : [],
+            default => [],
+        };
+
+        foreach (array_filter($paths) as $path) {
+            $disk->delete($path);
+        }
+    }
+
     private function authorizeModule(string $module): void
     {
         abort_unless(isset(self::PERMISSIONS[$module]), 404);
@@ -166,17 +241,22 @@ class ContentManagementController extends Controller
     }
 
     /** @return array<string, mixed> */
-    private function attributes(SaveManagedContentRequest $request, string $module): array
+    private function attributes(SaveManagedContentRequest $request, string $module, ?Model $existing = null): array
     {
-        $data = $request->safe()->except(['artwork', 'audio', 'video', 'thumbnail', 'poster', 'image', 'youtube_url', 'published']);
-        $data['published_at'] = $request->boolean('published') ? ($request->input('published_at') ?: now()) : null;
-        if ($module === 'announcements') {
+        $data = $request->safe()->except(['artwork', 'audio', 'video', 'thumbnail', 'poster', 'image', 'youtube_url', 'published', 'published_at']);
+        $publishedAt = $request->validated('published_at');
+        if ($request->boolean('published')) {
+            $data['published_at'] = filled($publishedAt) ? $publishedAt : ($existing?->published_at ?? now());
+        } else {
+            $data['published_at'] = null;
+        }
+        if ($module === 'announcements' && $existing === null) {
             $data['author_id'] = $request->user()->id;
         }
         if ($module === 'videos') {
             $source = $request->string('source')->toString();
             $data['source'] = $source;
-            $data['youtube_video_id'] = $source === 'youtube' ? $this->youtubeId((string) $request->input('youtube_url')) : null;
+            $data['youtube_video_id'] = $source === 'youtube' ? app(YoutubeUrlParser::class)->extractId((string) $request->input('youtube_url')) : null;
             if ($source === 'youtube') {
                 $data['video_path'] = null;
             }
@@ -207,27 +287,6 @@ class ContentManagementController extends Controller
         }
     }
 
-    private function youtubeId(string $url): ?string
-    {
-        $parts = parse_url($url);
-        if (! is_array($parts) || ! isset($parts['host'])) {
-            return null;
-        }
-        $host = strtolower($parts['host']);
-        $id = null;
-        if (in_array($host, ['youtu.be', 'www.youtu.be'], true)) {
-            $id = trim((string) ($parts['path'] ?? ''), '/');
-        } elseif (in_array($host, ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtube-nocookie.com', 'www.youtube-nocookie.com'], true)) {
-            parse_str($parts['query'] ?? '', $query);
-            $id = $query['v'] ?? null;
-            if (($parts['path'] ?? '') !== '/watch' && preg_match('~\A/(?:embed|shorts)/([A-Za-z0-9_-]{11})\z~', $parts['path'] ?? '', $matches)) {
-                $id = $matches[1];
-            }
-        }
-
-        return is_string($id) && preg_match('/\A[A-Za-z0-9_-]{11}\z/', $id) ? $id : null;
-    }
-
     /** @return array<string, mixed> */
     private function options(string $module, ?Model $item = null): array
     {
@@ -235,6 +294,7 @@ class ContentManagementController extends Controller
             'albums' => Album::query()->orderBy('title')->pluck('title', 'id'),
             'events' => Event::query()->orderByDesc('starts_at')->pluck('title', 'id'),
             'images' => $module === 'galleries' && $item instanceof Gallery ? $item->images : collect(),
+            'trashedImages' => $module === 'galleries' && $item instanceof Gallery ? $item->images()->onlyTrashed()->get() : collect(),
         ];
     }
 }

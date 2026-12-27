@@ -12,6 +12,7 @@ use App\Models\Member;
 use App\Models\MembershipApplication;
 use App\Models\Song;
 use App\Models\Video;
+use App\Services\AuditLogger;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -61,11 +62,12 @@ class ReportController extends Controller
         ]);
     }
 
-    public function members(Request $request): StreamedResponse
+    public function members(Request $request, AuditLogger $audit): StreamedResponse
     {
         Gate::authorize('reports.export');
         $status = $request->query('status');
         abort_if($status && ! in_array($status, ['active', 'inactive', 'suspended'], true), 422);
+        $audit->record('report.members_exported', $request->user(), null, [], [], ['status' => $status ?: 'all']);
 
         return response()->streamDownload(function () use ($status): void {
             $stream = fopen('php://output', 'w');
@@ -79,11 +81,12 @@ class ReportController extends Controller
         }, 'choir-members.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
-    public function applications(Request $request): StreamedResponse
+    public function applications(Request $request, AuditLogger $audit): StreamedResponse
     {
         Gate::authorize('reports.export');
         $status = $request->query('status');
         abort_if($status && ! in_array($status, ['pending', 'under_review', 'shortlisted', 'approved', 'rejected'], true), 422);
+        $audit->record('report.applications_exported', $request->user(), null, [], [], ['status' => $status ?: 'all']);
 
         return response()->streamDownload(function () use ($status): void {
             $stream = fopen('php://output', 'w');

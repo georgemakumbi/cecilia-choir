@@ -23,6 +23,17 @@ class MembershipWorkflowService
         $attributes['email'] = Str::lower(trim((string) $attributes['email']));
 
         return DB::transaction(function () use ($attributes): MembershipApplication {
+            $activeApplicationExists = MembershipApplication::query()
+                ->where('email', $attributes['email'])
+                ->whereIn('status', ['pending', 'under_review', 'shortlisted'])
+                ->exists();
+
+            if ($activeApplicationExists) {
+                throw ValidationException::withMessages([
+                    'email' => 'An active membership application already exists for this email address.',
+                ]);
+            }
+
             $application = MembershipApplication::query()->create([
                 ...$attributes,
                 'application_number' => $this->newApplicationNumber(),
@@ -46,6 +57,19 @@ class MembershipWorkflowService
         return DB::transaction(function () use ($actor, $application, $status): MembershipApplication {
             $application = MembershipApplication::query()->lockForUpdate()->findOrFail($application->id);
             $this->ensureOpen($application);
+
+            if ($application->status === 'shortlisted' && $status === 'under_review') {
+                $hasActiveOrCompletedInterview = InterviewAssessment::query()
+                    ->where('membership_application_id', $application->id)
+                    ->whereIn('status', ['scheduled', 'completed'])
+                    ->exists();
+
+                if ($hasActiveOrCompletedInterview) {
+                    throw ValidationException::withMessages([
+                        'status' => 'A shortlisted application with a scheduled or completed interview cannot be returned to under review.',
+                    ]);
+                }
+            }
 
             $previousStatus = $application->status;
             $application->update(['status' => $status]);
@@ -166,15 +190,50 @@ class MembershipWorkflowService
         });
     }
 
+    public function cancelInterview(
+        User $actor,
+        InterviewAssessment $interview,
+        ?string $reason = null,
+    ): InterviewAssessment {
+        Gate::forUser($actor)->authorize('cancel', $interview);
+
+        return DB::transaction(function () use ($actor, $interview, $reason): InterviewAssessment {
+            $application = MembershipApplication::query()->lockForUpdate()->findOrFail($interview->membership_application_id);
+            $this->ensureOpen($application);
+            $interview = InterviewAssessment::query()->lockForUpdate()->findOrFail($interview->id);
+
+            if ($interview->status !== 'scheduled') {
+                throw ValidationException::withMessages([
+                    'interview' => 'Only a scheduled interview can be cancelled.',
+                ]);
+            }
+
+            $notes = trim((string) $reason) !== ''
+                ? trim('Cancelled: '.trim((string) $reason).($interview->assessment_notes ? "\n".$interview->assessment_notes : ''))
+                : $interview->assessment_notes;
+
+            $interview->update([
+                'status' => 'cancelled',
+                'assessment_notes' => $notes,
+            ]);
+
+            $this->recordAudit($actor, 'interview.cancelled', $interview,
+                ['status' => 'scheduled'], ['status' => 'cancelled', 'reason' => $reason]);
+
+            return $interview->refresh();
+        });
+    }
+
     public function decide(
         User $actor,
         MembershipApplication $application,
         string $decision,
         ?string $reason,
+        ?string $voiceSection = null,
     ): MembershipApplication {
         Gate::forUser($actor)->authorize('decide', $application);
 
-        return DB::transaction(function () use ($actor, $application, $decision, $reason): MembershipApplication {
+        return DB::transaction(function () use ($actor, $application, $decision, $reason, $voiceSection): MembershipApplication {
             $application = MembershipApplication::query()->lockForUpdate()->findOrFail($application->id);
 
             if (in_array($application->status, ['approved', 'rejected'], true)) {
@@ -217,7 +276,7 @@ class MembershipWorkflowService
                     'gender' => $application->gender,
                     'date_of_birth' => $application->date_of_birth,
                     'residential_address' => $application->residential_address,
-                    'voice_section' => $application->voice_section,
+                    'voice_section' => filled($voiceSection) ? $voiceSection : $application->voice_section,
                     'joined_at' => today(),
                     'status' => 'active',
                 ]);
@@ -272,7 +331,7 @@ class MembershipWorkflowService
     {
         do {
             $number = 'SCC-'.now()->format('Y').'-'.Str::upper(Str::random(10));
-        } while (Member::query()->where('member_number', $number)->exists());
+        } while (Member::withTrashed()->where('member_number', $number)->exists());
 
         return $number;
     }

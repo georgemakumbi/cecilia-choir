@@ -21,10 +21,13 @@
             @if (auth()->user()->can('events.manage'))<a href="{{ route('admin.content.index', 'events') }}" @if (request()->routeIs('admin.content.*') && request()->route('module') === 'events') aria-current="page" @endif>Events</a>@endif
             @if (auth()->user()->can('announcements.manage'))<a href="{{ route('admin.content.index', 'announcements') }}" @if (request()->routeIs('admin.content.*') && request()->route('module') === 'announcements') aria-current="page" @endif>News</a>@endif
             @if (auth()->user()->can('galleries.manage'))<a href="{{ route('admin.content.index', 'galleries') }}" @if (request()->routeIs('admin.content.*') && request()->route('module') === 'galleries') aria-current="page" @endif>Gallery</a>@endif
+            @if (auth()->user()->can('contact_messages.manage'))<a href="{{ route('admin.contact-messages.index') }}" @if (request()->routeIs('admin.contact-messages.*')) aria-current="page" @endif>Messages</a>@endif
             @if (auth()->user()->can('reports.view'))<a href="{{ route('admin.reports.index') }}" @if (request()->routeIs('admin.reports.*')) aria-current="page" @endif>Reports</a>@endif
             @if (auth()->user()->can('audit.view'))<a href="{{ route('admin.audit.index') }}" @if (request()->routeIs('admin.audit.*')) aria-current="page" @endif>Audit log</a>@endif
+            @if (auth()->user()->can('admins.manage'))<a href="{{ route('admin.administrators.index') }}" @if (request()->routeIs('admin.administrators.*')) aria-current="page" @endif>Admins</a>@endif
+            @if (auth()->user()->can('settings.manage'))<a href="{{ route('admin.settings.edit') }}" @if (request()->routeIs('admin.settings.*')) aria-current="page" @endif>Settings</a>@endif
         </nav>
-        <div class="admin-account"><span>{{ auth()->user()->name }}</span><form method="POST" action="{{ route('admin.logout') }}">@csrf<button type="submit">Sign out</button></form></div>
+        <div class="admin-account"><a class="text-white text-decoration-none" href="{{ route('admin.profile.edit') }}">{{ auth()->user()->name }}</a><form method="POST" action="{{ route('admin.logout') }}">@csrf<button type="submit">Sign out</button></form></div>
     </div>
 </header>
 <main class="container-fluid admin-main">

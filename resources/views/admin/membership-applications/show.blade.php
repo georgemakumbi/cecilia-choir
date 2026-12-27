@@ -28,8 +28,14 @@
             <section class="admin-card p-4 mb-4">
                 <h2 class="admin-card-title mb-3">Interview history</h2>
                 @forelse ($membershipApplication->interviewAssessments->sortBy('id') as $interview)
+                    @php($badgeClass = match (true) {
+                        $interview->status === 'cancelled' || $interview->outcome === 'failed' => 'status-rejected',
+                        $interview->outcome === 'passed' => 'status-approved',
+                        $interview->outcome === 'deferred' => 'status-shortlisted',
+                        default => 'status-'.$interview->status,
+                    })
                     <article class="admin-history-item">
-                        <div class="d-flex flex-wrap justify-content-between gap-2"><strong>{{ $interview->scheduled_at->format('j F Y, g:i A') }}</strong><span class="admin-status status-{{ $interview->outcome === 'passed' ? 'approved' : $interview->status }}">{{ str_replace('_', ' ', $interview->status) }} · {{ $interview->outcome }}</span></div>
+                        <div class="d-flex flex-wrap justify-content-between gap-2"><strong>{{ $interview->scheduled_at->format('j F Y, g:i A') }}</strong><span class="admin-status {{ $badgeClass }}">{{ str_replace('_', ' ', $interview->status) }} · {{ $interview->outcome }}</span></div>
                         <p class="mb-1 mt-2 text-secondary">{{ $interview->venue ?: 'Venue to be confirmed' }} @if ($interview->interviewer) · Interviewer: {{ $interview->interviewer->name }} @endif</p>
                         @if ($interview->rescheduled_from_id)<p class="small text-secondary mb-2">Rescheduled from interview #{{ $interview->rescheduled_from_id }}</p>@endif
                         @if ($interview->assessment_notes)<p class="mb-1"><span class="admin-label">Assessment</span><br>{{ $interview->assessment_notes }}</p>@endif
@@ -44,6 +50,11 @@
                                     <div class="col-12"><label class="form-label" for="recommendation-{{ $interview->id }}">Recommendation</label><textarea class="form-control" id="recommendation-{{ $interview->id }}" name="recommendation" rows="2" maxlength="5000" required></textarea></div>
                                     <div class="col-12"><button class="btn admin-primary" type="submit">Save assessment</button></div>
                                 </div>
+                            </form>
+                            <form class="mt-2 d-flex flex-wrap gap-2 align-items-center" method="POST" action="{{ route('admin.interviews.cancel', $interview) }}" onsubmit="return confirm('Cancel this scheduled interview?');">
+                                @csrf
+                                <input class="form-control form-control-sm" style="max-width: 320px;" type="text" name="reason" maxlength="2000" placeholder="Cancellation reason (optional)">
+                                <button class="btn btn-sm btn-outline-danger" type="submit">Cancel interview</button>
                             </form>
                         @endif
                     </article>
@@ -90,12 +101,17 @@
             @endif
 
             @if (auth()->user()->can('applications.decide') && ! in_array($membershipApplication->status, ['approved', 'rejected'], true))
+                @php($latestInterview = $membershipApplication->interviewAssessments->sortByDesc('id')->first())
+                @php($canApprove = $membershipApplication->status === 'shortlisted' && $latestInterview?->status === 'completed' && $latestInterview->outcome === 'passed')
                 <section class="admin-form-section mb-4">
                     <h2>Record a decision</h2>
                     <p class="small text-secondary">Approval requires a passed outcome on the latest interview. Rejections require a reason.</p>
                     <form method="POST" action="{{ route('admin.membership-applications.decide', $membershipApplication) }}">
                         @csrf
-                        <div class="mb-3"><label class="form-label" for="decision">Decision</label><select class="form-select" id="decision" name="decision" required><option value="">Choose decision</option><option value="approved">Approve application</option><option value="rejected">Reject application</option></select></div>
+                        <div class="mb-3"><label class="form-label" for="decision">Decision</label><select class="form-select" id="decision" name="decision" required><option value="">Choose decision</option><option value="approved" @disabled(! $canApprove)>Approve application{{ $canApprove ? '' : ' (requires passed interview)' }}</option><option value="rejected">Reject application</option></select></div>
+                        @if ($canApprove)
+                            <div class="mb-3"><label class="form-label" for="voice_section">Assigned voice section <span class="fw-normal">(defaults to preference)</span></label><select class="form-select" id="voice_section" name="voice_section">@foreach (['Soprano', 'Alto', 'Tenor', 'Bass', 'Not sure'] as $section)<option value="{{ $section }}" @selected(old('voice_section', $membershipApplication->voice_section) === $section)>{{ $section }}</option>@endforeach</select></div>
+                        @endif
                         <div class="mb-3"><label class="form-label" for="reason">Reason <span class="fw-normal">(required for rejection)</span></label><textarea class="form-control" id="reason" name="reason" rows="3" maxlength="5000"></textarea></div>
                         <button class="btn admin-primary" type="submit">Save decision</button>
                     </form>

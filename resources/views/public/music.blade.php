@@ -18,9 +18,14 @@
                                 </div>
                                 <div class="content-card-body">
                                     <div class="card-meta">Album @if ($album->release_year) · {{ $album->release_year }} @endif</div>
-                                    <h2>{{ $album->title }}</h2>
-                                    @if ($album->description)<p>{{ $album->description }}</p>@endif
-                                    @if ($album->songs->isNotEmpty())<p class="mb-0">{{ $album->songs->count() }} published {{ Str::plural('track', $album->songs->count()) }}</p>@endif
+                                    <h2><a href="{{ route('music.albums.show', $album) }}">{{ $album->title }}</a></h2>
+                                    @if ($album->description)<p>{{ Str::limit($album->description, 150) }}</p>@endif
+                                    <p class="mb-0">
+                                        <a class="section-link" href="{{ route('music.albums.show', $album) }}">
+                                            {{ $album->songs->isNotEmpty() ? $album->songs->count().' published '.Str::plural('track', $album->songs->count()) : 'View album' }}
+                                            <span aria-hidden="true">→</span>
+                                        </a>
+                                    </p>
                                 </div>
                             </article>
                         </div>

@@ -77,7 +77,9 @@ class MembershipApplicationController extends Controller
             $membershipApplication,
             $request->validated('decision'),
             $request->validated('reason'),
+            $request->validated('voice_section'),
         );
+        $application->load('member');
         $notifications->applicationDecided($application);
 
         return redirect()->route('admin.membership-applications.show', $membershipApplication)

@@ -10,6 +10,7 @@ use App\Models\MembershipApplication;
 use App\Services\MembershipNotificationService;
 use App\Services\MembershipWorkflowService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 
 class InterviewAssessmentController extends Controller
 {
@@ -49,5 +50,25 @@ class InterviewAssessmentController extends Controller
 
         return redirect()->route('admin.membership-applications.show', $interview->membership_application_id)
             ->with('status', 'Interview assessment recorded.');
+    }
+
+    public function cancel(
+        Request $request,
+        InterviewAssessment $interviewAssessment,
+        MembershipWorkflowService $workflow,
+        MembershipNotificationService $notifications,
+    ): RedirectResponse {
+        $this->authorize('cancel', $interviewAssessment);
+        $data = $request->validate([
+            'reason' => ['nullable', 'string', 'max:2000'],
+        ]);
+        $interview = $workflow->cancelInterview($request->user(), $interviewAssessment, $data['reason'] ?? null);
+        $application = $interview->membershipApplication;
+        if ($application) {
+            $notifications->interviewCancelled($application, $interview->scheduled_at->toDateTimeString(), $data['reason'] ?? null);
+        }
+
+        return redirect()->route('admin.membership-applications.show', $interview->membership_application_id)
+            ->with('status', 'Interview cancelled.');
     }
 }

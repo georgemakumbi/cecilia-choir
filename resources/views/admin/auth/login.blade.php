@@ -22,6 +22,8 @@
         button:hover { background: #1c5145; }
         .error { margin: 7px 0 0; color: #9b2525; font-size: .9rem; }
         .notice { padding: 12px 14px; border-radius: 8px; background: #f9e7e5; color: #7d1f1f; }
+        .status { padding: 12px 14px; border-radius: 8px; background: #e3efe5; color: #27633a; margin-bottom: 12px; }
+        .forgot { display: block; margin-top: 16px; text-align: center; color: var(--green); font-size: .9rem; text-decoration: none; }
         footer { margin-top: 24px; color: #69716d; font-size: .85rem; text-align: center; }
     </style>
 </head>
@@ -31,6 +33,9 @@
     <h1>Glory be to God</h1>
     <p>Sign in to the St. Cecilia Choir administration platform.</p>
 
+    @if (session('status'))
+        <div class="status" role="status">{{ session('status') }}</div>
+    @endif
     @if ($errors->any())
         <div class="notice" role="alert">{{ $errors->first() }}</div>
     @endif
@@ -44,12 +49,13 @@
         <input id="password" name="password" type="password" autocomplete="current-password" required>
 
         <div class="remember">
-            <input id="remember" name="remember" type="checkbox" value="1">
+            <input id="remember" name="remember" type="checkbox" value="1" @checked(old('remember'))>
             <label for="remember">Keep me signed in</label>
         </div>
 
         <button type="submit">Sign in</button>
     </form>
+    <a class="forgot" href="{{ route('admin.password.request') }}">Forgot your password?</a>
     <footer>United in Harmony, Singing to the Glory of the Almighty God.</footer>
 </main>
 </body>

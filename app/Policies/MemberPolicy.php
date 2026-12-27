@@ -17,7 +17,17 @@ class MemberPolicy
         return $user->can('members.view');
     }
 
+    public function create(User $user): bool
+    {
+        return $user->can('members.manage');
+    }
+
     public function update(User $user, Member $member): bool
+    {
+        return $user->can('members.manage');
+    }
+
+    public function delete(User $user, Member $member): bool
     {
         return $user->can('members.manage');
     }

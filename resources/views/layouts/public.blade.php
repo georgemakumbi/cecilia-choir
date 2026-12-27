@@ -30,7 +30,7 @@
         <div class="container">
             <a class="navbar-brand choir-brand" href="{{ route('home') }}" aria-label="{{ config('choir.name') }} home">
                 <span class="brand-mark" aria-hidden="true">SC</span>
-                <span class="brand-name">{{ config('choir.name') }}<small>Kampala, Uganda</small></span>
+                <span class="brand-name">{{ config('choir.name') }}<small>{{ config('choir.location') }}</small></span>
             </a>
             <button class="navbar-toggler nav-toggle" type="button" aria-controls="primary-navigation" aria-expanded="false" aria-label="Open navigation">
                 <span class="toggle-lines" aria-hidden="true"></span>
@@ -88,6 +88,13 @@
         </div>
     </div>
 </footer>
+<dialog id="gallery-lightbox" aria-label="Image preview" style="max-width: min(94vw, 1080px); padding: 12px; border: 0; border-radius: 10px; background: #101614; color: #f7f4ec;">
+    <div style="display: flex; justify-content: flex-end; margin-bottom: 8px;">
+        <button type="button" id="gallery-lightbox-close" aria-label="Close preview" style="border: 1px solid #ffffff55; border-radius: 4px; padding: 4px 10px; background: transparent; color: #f7f4ec; cursor: pointer;">Close</button>
+    </div>
+    <img id="gallery-lightbox-img" src="" alt="" style="display: block; max-width: 100%; max-height: 78vh; margin: 0 auto; border-radius: 6px;">
+    <p id="gallery-lightbox-caption" style="margin: 10px 0 0; text-align: center; font-size: .95rem;"></p>
+</dialog>
 <script src="{{ asset('js/site.js') }}" defer></script>
 @stack('scripts')
 </body>

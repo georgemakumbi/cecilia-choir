@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Announcement;
+use App\Models\Event;
 use App\Models\Gallery;
 use App\Models\GalleryImage;
 use App\Models\Member;
@@ -110,6 +111,23 @@ class ContentManagementAndExportFixesTest extends TestCase
         $video->refresh();
         $this->assertSame('youtube', $video->source);
         $this->assertSame('dQw4w9WgXcQ', $video->youtube_video_id);
+    }
+
+    public function test_event_edit_page_shows_current_poster_preview(): void
+    {
+        Storage::fake('public');
+        $manager = User::factory()->create();
+        $manager->assignRole('Events Manager');
+        $posterPath = 'event-posters/current-poster.png';
+        Storage::disk('public')->put($posterPath, 'image-bytes');
+        $event = Event::factory()->create(['poster_path' => $posterPath]);
+
+        $this->actingAs($manager)
+            ->get(route('admin.content.edit', ['events', $event->id]))
+            ->assertOk()
+            ->assertSee('Current poster: current-poster.png')
+            ->assertSee('src="'.Storage::disk('public')->url($posterPath).'"', false)
+            ->assertSee('alt="Current poster for '.$event->title.'"', false);
     }
 
     public function test_soft_deleting_gallery_image_keeps_file_and_form_markup_has_separate_forms(): void
